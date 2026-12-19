@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a2a">
+<meta name="description" content="NY Timer — обратный отсчёт, часы, погода и праздничное настроение.">
+<meta property="og:title" content="NY Timer">
+<meta property="og:description" content="Обратный отсчёт, часы, погода и праздничное настроение.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<title>NY Timer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: #fff8e8;
+    position: relative;
+    background-color: #07071a;
+    background-image:
+      radial-gradient(circle at 80% 10%, rgba(80, 140, 255, 0.35) 0%, transparent 40%),
+      radial-gradient(circle at 15% 85%, rgba(255, 90, 160, 0.30) 0%, transparent 45%),
+      radial-gradient(circle at 50% 100%, rgba(255, 200, 80, 0.35) 0%, transparent 55%),
+      linear-gradient(160deg, #0b0b2e 0%, #1a0b2e 45%, #2e1a0b 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15vh 20px 10vh 20px;
+    text-align: center;
+
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+    animation: pageAppear 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes pageAppear {
+    0%   { opacity: 0; transform: translateY(30px) scale(0.94); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255, 220, 140, 0.18) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #fireworks {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  #snow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  @keyframes fall {
+    0%   { transform: translate3d(0, -20px, 0); opacity: 0; }
+    10%  { opacity: 0.9; }
+    90%  { opacity: 0.9; }
+    100% { transform: translate3d(0, 105vh, 0); opacity: 0; }
+  }
+  @keyframes sway {
+    0%   { margin-left: 0; }
+    50%  { margin-left: 30px; }
+    100% { margin-left: 0; }
+  }
+
+  #stars-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  @keyframes starTwinkle {
+    0%, 100% { opacity: 0.15; transform: scale(0.85); }
+    50%      { opacity: 1;    transform: scale(1.15); }
+  }
+
+  .clocks {
+    position: absolute;
+    top: 4vh;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4vw;
+    z-index: 5;
+    gap: 6px;
+  }
+  .clock-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(10, 10, 40, 0.55);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 14px;
+    padding: 5px 10px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .clock .city {
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: #f0e6d0;
+    text-transform: uppercase;
+  }
+  .clock .time {
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    margin-top: 1px;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock.msk .time { color: #ffa070; }
+  .clock.ny  .time { color: #a8e0ff; }
+  .clock.krd .time { color: #ffd27d; }
+  .clock.tx  .time { color: #9dff9d; }
+  .clock.asia .time { color: #c9a8ff; }
+  .clock.eu .time { color: #a8ffd8; }
+
+  .weather {
+    margin-top: 2px;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    color: #f0e6d0;
+    opacity: 0.9;
+    white-space: nowrap;
+    min-height: 13px;
+  }
+
+  .online {
+    position: absolute;
+    top: 1vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #f0e6d0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .online .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7dff9a;
+    box-shadow: 0 0 10px #7dff9a;
+    animation: pulse 1.6s infinite;
+  }
+  .online .num {
+    font-weight: 700;
+    color: #ffffff;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .main-content {
+    position: relative;
+    z-index: 3;
+    margin-top: 10vh;
+    transform: translateX(-1mm);
+  }
+  .main-content::before {
+    content: "";
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 68vw;
+    height: 68vw;
+    max-width: 320px;
+    max-height: 320px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle,
+      rgba(255, 215, 100, 0.34) 0%,
+      rgba(255, 150, 50, 0.15) 42%,
+      transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: -1;
+    animation: warmGlow 4.2s ease-in-out infinite;
+  }
+  @keyframes warmGlow {
+    0%, 100% { opacity: 0.65; transform: translate(-50%, -50%) scale(0.92); }
+    50%      { opacity: 1;    transform: translate(-50%, -50%) scale(1.08); }
+  }
+
+  .days-number {
+    font-size: 150px;
+    line-height: 1;
+    font-weight: 400;
+    font-style: italic;
+    color: #ffffff;
+    text-shadow: 0 0 40px rgba(255, 220, 100, 0.7), 0 8px 30px rgba(0,0,0,0.9);
+    letter-spacing: -4px;
+    display: inline-block;
+    transform-origin: center;
+
+    -webkit-text-stroke: 2px rgba(255, 220, 110, 0.25);
+    animation: dayNeon 4.2s ease-in-out infinite;
+  }
+  @keyframes dayNeon {
+    0%, 100% { -webkit-text-stroke-color: rgba(255, 220, 110, 0.15); }
+    50%      { -webkit-text-stroke-color: rgba(255, 240, 160, 0.55); }
+  }
+
+  .days-number.day-flash {
+    animation: dayFlash 0.9s ease-out, dayNeon 4.2s ease-in-out infinite;
+  }
+  @keyframes dayFlash {
+    0% {
+      transform: scale(1);
+      text-shadow: 0 0 40px rgba(255, 220, 100, 0.7), 0 8px 30px rgba(0,0,0,0.9);
+    }
+    30% {
+      transform: scale(1.18);
+      text-shadow:
+        0 0 90px rgba(255, 240, 150, 1),
+        0 0 160px rgba(255, 180, 60, 0.95),
+        0 0 240px rgba(255, 120, 30, 0.7),
+        0 8px 30px rgba(0,0,0,0.9);
+    }
+    100% {
+      transform: scale(1);
+      text-shadow: 0 0 40px rgba(255, 220, 100, 0.7), 0 8px 30px rgba(0,0,0,0.9);
+    }
+  }
+
+  .days-text {
+    font-size: 38px;
+    margin-top: 6px;
+    font-style: italic;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(255, 220, 100, 0.5), 0 4px 14px rgba(0,0,0,0.9);
+    letter-spacing: 1px;
+  }
+
+  .center-percent {
+    margin-top: 8px;
+    font-size: 15px;
+    font-style: italic;
+    letter-spacing: 1.2px;
+    color: rgba(255, 248, 232, 0.55);
+    text-shadow: 0 0 10px rgba(255, 220, 100, 0.25), 0 2px 6px rgba(0,0,0,0.8);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer {
+    position: relative;
+    z-index: 3;
+    font-size: 44px;
+    letter-spacing: 3px;
+    color: #ffffff;
+    text-shadow: 0 0 28px rgba(255, 220, 100, 0.6), 0 4px 14px rgba(0,0,0,0.9);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 5vh;
+
+    -webkit-text-stroke: 1.8px rgba(255, 220, 110, 0.22);
+    animation: timerNeon 4.2s ease-in-out infinite;
+  }
+  @keyframes timerNeon {
+    0%, 100% { -webkit-text-stroke-color: rgba(255, 220, 110, 0.14); }
+    50%      { -webkit-text-stroke-color: rgba(255, 240, 160, 0.6); }
+  }
+
+  .roll-slot {
+    position: relative;
+    display: inline-block;
+    vertical-align: top;
+    overflow: hidden;
+    height: 1em;
+    line-height: 1;
+    text-align: center;
+  }
+  .roll-slot .num {
+    display: block;
+    width: 100%;
+    height: 1em;
+    line-height: 1;
+    text-align: center;
+  }
+  .roll-slot .num.leaving {
+    animation: leaveDown 0.36s ease-in forwards;
+  }
+  .roll-slot .num.entering {
+    animation: enterDown 0.36s ease-out forwards;
+  }
+  @keyframes leaveDown {
+    0%   { transform: translateY(0);     opacity: 1; }
+    100% { transform: translateY(100%);  opacity: 0; }
+  }
+  @keyframes enterDown {
+    0%   { transform: translateY(-100%); opacity: 0; }
+    100% { transform: translateY(0);     opacity: 1; }
+  }
+
+  #timer-s {
+    display: inline-block;
+  }
+
+  .today-date {
+    position: fixed;
+    bottom: 1.5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    color: #f0e6d0;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 12px rgba(255, 220, 140, 0.25);
+    opacity: 0.9;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .fs-btn {
+    position: fixed;
+    right: 6px;
+    bottom: 5px;
+    z-index: 20;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1;
+    color: rgba(255, 248, 232, 0.22);
+    background: transparent;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.25s ease, transform 0.2s ease;
+  }
+  .fs-btn:hover,
+  .fs-btn:active {
+    color: rgba(255, 248, 232, 0.65);
+    transform: scale(1.1);
+  }
+
+  .light {
+    position: absolute;
+    z-index: 2;
+    border-radius: 50%;
+    filter: blur(2.5px);
+    box-shadow: 0 0 22px currentColor, 0 0 44px currentColor;
+    opacity: 1;
+    animation: lightTwinkle 2.4s ease-in-out infinite;
+  }
+  @keyframes lightTwinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.85); }
+  }
+  .yellow { color:#ffe066; background:#ffe066; }
+  .blue   { color:#66c7ff; background:#66c7ff; }
+  .orange { color:#ffa04d; background:#ffa04d; }
+  .cyan   { color:#8dffea; background:#8dffea; }
+
+  .flash {
+    position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(circle at 50% 50%, #ffffff 0%, #fff3c0 30%, #ffd27d 55%, rgba(0,0,0,0) 80%);
+    opacity: 0; pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .flash.active { animation: flashAnim 1.2s ease-out forwards; }
+  @keyframes flashAnim {
+    0% { opacity: 0; }
+    8% { opacity: 1; }
+    30% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  .congrats {
+    position: fixed; left: 0; right: 0; top: 40%; z-index: 60;
+    text-align: center;
+    font-size: 56px; font-weight: 700; letter-spacing: 3px;
+    color: #fff;
+    text-shadow: 0 0 25px #ffb84d, 0 0 60px #ff7a1a, 0 6px 20px rgba(0,0,0,0.9);
+    opacity: 0; transform: scale(0.7);
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .congrats.show { opacity: 1; transform: scale(1); }
+  .congrats small {
+    display: block; font-size: 22px; font-weight: 400;
+    letter-spacing: 1px; margin-top: 12px; color: #ffe9c4;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+<div id="stars-layer"></div>
+<div id="snow-layer"></div>
+
+<div class="clocks">
+  <div class="clock-col">
+    <div class="clock msk">
+      <div class="city">МСК</div>
+      <div class="time" id="msk-time">00:00:00</div>
+      <div class="weather" id="weather-msk">☀️ −3°C</div>
+    </div>
+    <div class="clock krd">
+      <div class="city">Краснодар</div>
+      <div class="time" id="krd-time">00:00:00</div>
+      <div class="weather" id="weather-krd">☀️ −1°C</div>
+    </div>
+    <div class="clock asia">
+      <div class="city">Азия</div>
+      <div class="time" id="asia-time">00:00:00</div>
+      <div class="weather" id="weather-asia">🌤️ +8°C</div>
+    </div>
+  </div>
+
+  <div class="clock-col">
+    <div class="clock ny">
+      <div class="city">NY</div>
+      <div class="time" id="ny-time">00:00:00</div>
+      <div class="weather" id="weather-ny">❄️ −1°C</div>
+    </div>
+    <div class="clock tx">
+      <div class="city">Texas</div>
+      <div class="time" id="tx-time">00:00:00</div>
+      <div class="weather" id="weather-tx">🌤️ +12°C</div>
+    </div>
+    <div class="clock eu">
+      <div class="city">Europe</div>
+      <div class="time" id="eu-time">00:00:00</div>
+      <div class="weather" id="weather-eu">☁️ +5°C</div>
+    </div>
+  </div>
+</div>
+
+<div class="online">
+  <span class="dot"></span>
+  <span>ОНЛАЙН: <span class="num" id="online-count">1</span></span>
+</div>
+
+<div class="light yellow" style="top:8%; left:5%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:12%; left:20%; width:18px; height:18px;"></div>
+<div class="light blue"   style="top:12%; left:33%; width:16px; height:16px;"></div>
+<div class="light blue"   style="top:13%; left:47%; width:16px; height:16px;"></div>
+<div class="light cyan"   style="top:13%; left:61%; width:16px; height:16px;"></div>
+<div class="light yellow" style="top:10%; left:76%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:8%; left:90%; width:16px; height:16px;"></div>
+
+<div class="light blue"   style="top:30%; left:5%; width:20px; height:20px;"></div>
+<div class="light cyan"   style="top:34%; left:20%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:40%; left:48%; width:16px; height:16px;"></div>
+<div class="light blue"   style="top:41%; left:62%; width:16px; height:16px;"></div>
+<div class="light blue"   style="top:40%; left:76%; width:16px; height:16px;"></div>
+<div class="light cyan"   style="top:38%; left:91%; width:16px; height:16px;"></div>
+
+<div class="light blue"   style="top:65%; left:15%; width:20px; height:20px;"></div>
+<div class="light orange" style="top:60%; left:0%; width:18px; height:18px;"></div>
+<div class="light blue"   style="top:66%; left:28%; width:16px; height:16px;"></div>
+<div class="light cyan"   style="top:68%; left:43%; width:16px; height:16px;"></div>
+<div class="light yellow" style="top:67%; left:58%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:65%; left:72%; width:18px; height:18px;"></div>
+<div class="light blue"   style="top:62%; left:87%; width:18px; height:18px;"></div>
+
+<div class="light yellow" style="top:88%; left:5%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:90%; left:18%; width:16px; height:16px;"></div>
+<div class="light blue"   style="top:95%; left:33%; width:16px; height:16px;"></div>
+<div class="light blue"   style="top:96%; left:48%; width:16px; height:16px;"></div>
+<div class="light cyan"   style="top:96%; left:61%; width:16px; height:16px;"></div>
+<div class="light yellow" style="top:95%; left:76%; width:16px; height:16px;"></div>
+<div class="light orange" style="top:92%; left:90%; width:16px; height:16px;"></div>
+
+<div class="main-content">
+  <div class="days-number" id="days">12</div>
+  <div class="days-text">дней</div>
+  <div class="center-percent" id="year-percent-center">Год: 0%</div>
+</div>
+
+<div class="timer" id="timer">
+  <span class="roll-slot" id="slot-h"><span class="num">00</span></span>:<span class="roll-slot" id="slot-m"><span class="num">00</span></span>:<span id="timer-s">00</span>
+</div>
+
+<div class="today-date" id="today-date">19 декабря 2026</div>
+
+<button class="fs-btn" id="fs-btn" aria-label="Полный экран" title="Полный экран">⛶</button>
+
+<div class="flash" id="flash"></div>
+<div class="congrats" id="congrats">
+  С Новым годом!
+  <small>Отсчёт продолжается до следующего</small>
+</div>
+
+<script>
+  /* ===== ТАЙМЕР, ЧАСЫ, ВСПЫШКА ДНЯ ===== */
+  (function() {
+    var daysEl = document.getElementById('days');
+    var slotH = document.getElementById('slot-h');
+    var slotM = document.getElementById('slot-m');
+    var timerSEl = document.getElementById('timer-s');
+    var mskEl = document.getElementById('msk-time');
+    var nyEl = document.getElementById('ny-time');
+    var krdEl = document.getElementById('krd-time');
+    var txEl = document.getElementById('tx-time');
+    var asiaEl = document.getElementById('asia-time');
+    var euEl = document.getElementById('eu-time');
+    var flashEl = document.getElementById('flash');
+    var congratsEl = document.getElementById('congrats');
+    var dateEl = document.getElementById('today-date');
+    var ypCenter = document.getElementById('year-percent-center');
+
+    var target = new Date(new Date().getFullYear() + 1, 0, 1, 0, 0, 0);
+    var celebrated = false;
+    var lastDays = null;
+
+    var months = ['января','февраля','марта','апреля','мая','июня',
+                  'июля','августа','сентября','октября','ноября','декабря'];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function formatToday(d) {
+      return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    }
+
+    function formatTime(date, timeZone) {
+      try {
+        var parts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: timeZone,
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).formatToParts(date);
+        var h = '00', m = '00', s = '00';
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].type === 'hour') h = parts[i].value;
+          if (parts[i].type === 'minute') m = parts[i].value;
+          if (parts[i].type === 'second') s = parts[i].value;
+        }
+        return h + ':' + m + ':' + s;
+      } catch (e) { return '--:--:--'; }
+    }
+
+    function yearPercent() {
+      var now = new Date();
+      var start = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+      var end = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
+      return ((now - start) / (end - start)) * 100;
+    }
+
+    function setDays(val) {
+      var v = String(val);
+      if (v === lastDays) return;
+      var changed = lastDays !== null;
+      lastDays = v;
+      daysEl.textContent = v;
+      if (changed) {
+        daysEl.classList.remove('day-flash');
+        void daysEl.offsetWidth;
+        daysEl.classList.add('day-flash');
+      }
+    }
+
+    function roll(slot, newText) {
+      if (!slot) return;
+      var num = slot.querySelector('.num');
+      if (!num) return;
+
+      newText = String(newText);
+      if (num.textContent === newText) return;
+
+      if (slot._timer) clearTimeout(slot._timer);
+
+      slot._newText = newText;
+
+      num.classList.remove('leaving', 'entering');
+      void num.offsetWidth;
+      num.classList.add('leaving');
+
+      slot._timer = setTimeout(function() {
+        num.textContent = slot._newText;
+        num.classList.remove('leaving');
+        void num.offsetWidth;
+        num.classList.add('entering');
+
+        slot._timer = setTimeout(function() {
+          num.classList.remove('entering');
+        }, 360);
+      }, 360);
+    }
+
+    function playFlashbang() {
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+
+        var osc = ctx.createOscillator();
+        var oscGain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + 0.55);
+        oscGain.gain.setValueAtTime(0.9, ctx.currentTime);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 1.0);
+
+        var bufferSize = ctx.sampleRate * 1.2;
+        var noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        var data = noiseBuffer.getChannelData(0);
+        for (var i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        var noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        var noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(8000, ctx.currentTime);
+        noiseFilter.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.8);
+
+        var noiseGain = ctx.create
